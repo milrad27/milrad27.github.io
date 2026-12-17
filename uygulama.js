@@ -911,6 +911,7 @@ async function kameraAc() {
     const akis = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 } }, audio: false });
     kamera = { akis, son: "", sonZaman: 0, cv: document.createElement("canvas") };
     girisGorunum();
+    document.querySelector(".okuma .kamera")?.scrollIntoView({ block: "start", behavior: "smooth" });
     kameraDongu();
   } catch { bildir("Kamera açılamadı. Tarayıcının kamera iznini kontrol edin.", true); }
 }
