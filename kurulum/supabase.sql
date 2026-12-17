@@ -17,6 +17,10 @@ create table if not exists public.okutmalar (
 
 alter table public.okutmalar enable row level security;
 
+-- Yeni projelerde tablolar adres üzerinden kendiliğinden açılmıyor: yalnız okuma ve ekleme izni verilir.
+revoke all on public.okutmalar from anon, authenticated;
+grant select, insert on public.okutmalar to anon;
+
 -- Telefonlar ve panel anon anahtarıyla okur ve yazar. Güncelleme ve silme kapalı:
 -- bir okutma yazıldıktan sonra değiştirilemez, geri alma panelde yapılır.
 drop policy if exists "okutma okunur" on public.okutmalar;
