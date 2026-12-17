@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Program</title>
+<style>
+@font-face { font-family: "Roboto"; src: url("../yazi/Roboto-latin-ext.woff2") format("woff2"); font-weight: 100 900; unicode-range: U+0100-02AF, U+1E00-1EFF; }
+@font-face { font-family: "Roboto"; src: url("../yazi/Roboto-latin.woff2") format("woff2"); font-weight: 100 900; }
+:root { --yazi: #1B1F24; --yazi-2: #3D4450; --yazi-3: #59616D; --cizgi: #E1E4E8; --zemin: #F3F4F6; --vurgu: #0F5FC4; --simdi: #E8F0FB; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Roboto, "Segoe UI", -apple-system, sans-serif; font-size: 16px; line-height: 1.45; color: var(--yazi); background: #FFFFFF; padding-bottom: env(safe-area-inset-bottom); }
+header { padding: max(20px, env(safe-area-inset-top)) 20px 16px; border-bottom: 1px solid var(--cizgi); }
+header small { display: block; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--yazi-3); }
+h1 { font-size: 24px; line-height: 1.2; font-weight: 700; margin-top: 4px; }
+header p { margin-top: 6px; color: var(--yazi-2); font-size: 15px; }
+main { max-width: 640px; margin: 0 auto; }
+.akis { list-style: none; }
+.akis > li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; padding: 14px 20px; border-bottom: 1px solid var(--cizgi); }
+.akis > li.ara { background: var(--zemin); padding-top: 10px; padding-bottom: 10px; }
+.akis > li.simdi { background: var(--simdi); box-shadow: inset 4px 0 0 var(--vurgu); }
+.saat { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.saat span { display: block; font-size: 13px; font-weight: 400; color: var(--yazi-3); }
+h2 { font-size: 17px; line-height: 1.3; font-weight: 600; }
+.ara h2 { font-size: 15px; font-weight: 500; color: var(--yazi-2); }
+.alt { font-size: 14px; color: var(--yazi-2); margin-top: 2px; }
+.salon { font-size: 13px; color: var(--yazi-3); margin-top: 2px; }
+.rozet { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 4px; background: var(--vurgu); color: #FFFFFF; font-size: 12px; font-weight: 600; vertical-align: 2px; }
+.sunumlar { list-style: none; margin-top: 10px; border-left: 2px solid var(--cizgi); }
+.sunumlar li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px; padding: 6px 0 6px 12px; }
+.sunumlar .s { font-size: 13px; font-weight: 600; color: var(--yazi-3); font-variant-numeric: tabular-nums; padding-top: 1px; }
+.sunumlar b { display: block; font-weight: 500; font-size: 15px; }
+.sunumlar small { display: block; font-size: 14px; color: var(--yazi-2); }
+footer { padding: 20px; font-size: 13px; color: var(--yazi-3); text-align: center; }
+.hata { padding: 40px 20px; text-align: center; color: var(--yazi-2); }
+</style>
+</head>
+<body>
+<header id="ust"><small>Program</small><h1>Yükleniyor</h1></header>
+<main><ol class="akis" id="akis"></ol></main>
+<footer id="alt"></footer>
+<script>
+"use strict";
+// Program program.json dosyasından okunur. Kart basıldıktan sonra da güncellenebilir:
+// dosya değişince sayfayı açan herkes yeni programı görür.
+const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let P = null;
+function dakika(s) { const [a, b] = String(s).split(":").map(Number); return a * 60 + (b || 0); }
+function ciz() {
+  const simdi = new Date();
+  const bugun = simdi.toLocaleDateString("sv-SE") === P.tarih; // sv-SE yerel tarihi YYYY-AA-GG verir
+  const dk = simdi.getHours() * 60 + simdi.getMinutes();
+  const tarih = P.tarih ? new Date(P.tarih + "T12:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric", weekday: "long" }) : "";
+  document.title = `Program · ${P.kongre}`;
+  document.getElementById("ust").innerHTML = `<small>Program</small><h1>${h(P.kongre)}</h1><p>${h([tarih, P.yer].filter(Boolean).join(", "))}</p>`;
+  document.getElementById("akis").innerHTML = P.akis.map((x) => {
+    const su = bugun && dk >= dakika(x.bas) && dk < dakika(x.bit);
+    const alt = [x.konusmaci && (x.kurum ? `${x.konusmaci}, ${x.kurum}` : x.konusmaci), x.baskan && `Oturum başkanı: ${x.baskan}`].filter(Boolean);
+    return `<li class="${x.tur === "ara" ? "ara" : ""}${su ? " simdi" : ""}"${su ? ' id="simdi"' : ""}>
+      <div class="saat">${h(x.bas)}<span>${h(x.bit)}</span></div>
+      <div><h2>${h(x.baslik)}${su ? '<span class="rozet">Şimdi</span>' : ""}</h2>
+        ${alt.map((a) => `<p class="alt">${h(a)}</p>`).join("")}
+        ${x.salon && x.tur !== "ara" ? `<p class="salon">${h(x.salon)}</p>` : ""}
+        ${x.sunumlar ? `<ol class="sunumlar">${x.sunumlar.map((s) => `<li><span class="s">${h(s.saat)}</span><span><b>${h(s.baslik)}</b>${s.konusmaci ? `<small>${h(s.konusmaci)}</small>` : ""}</span></li>`).join("")}</ol>` : ""}
+      </div></li>`;
+  }).join("");
+  document.getElementById("alt").textContent = P.not || "";
+}
+fetch("program.json", { cache: "no-store" })
+  .then((r) => { if (!r.ok) throw 0; return r.json(); })
+  .then((j) => { P = j; ciz(); document.getElementById("simdi")?.scrollIntoView({ block: "center" }); setInterval(ciz, 60000); })
+  .catch(() => { document.getElementById("akis").outerHTML = '<p class="hata">Program yüklenemedi. Bağlantınızı kontrol edip sayfayı yenileyin.</p>'; });
+</script>
+</body>
+</html>

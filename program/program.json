@@ -1,0 +1,28 @@
+{
+  "kongre": "Ulusal Örnek Kongresi",
+  "tarih": "2027-03-12",
+  "yer": "Örnek Kongre Merkezi, Ankara",
+  "not": "Örnek program. Organizatörden gelen programla değiştirilecek.",
+  "akis": [
+    { "bas": "08:30", "bit": "09:15", "tur": "ara", "baslik": "Kayıt ve karşılama", "salon": "Fuaye" },
+    { "bas": "09:15", "bit": "09:45", "tur": "acilis", "baslik": "Açılış konuşmaları", "salon": "Ana salon" },
+    { "bas": "09:45", "bit": "10:30", "tur": "konusma", "baslik": "Davetli konuşma: örnek başlık", "konusmaci": "Prof. Dr. Ayşe Yılmaz", "kurum": "Ankara Üniversitesi", "salon": "Ana salon" },
+    { "bas": "10:30", "bit": "10:50", "tur": "ara", "baslik": "Kahve arası", "salon": "Fuaye" },
+    { "bas": "10:50", "bit": "12:30", "tur": "oturum", "baslik": "1. Oturum", "baskan": "Doç. Dr. Mehmet Kaya", "salon": "Ana salon",
+      "sunumlar": [
+        { "saat": "10:50", "baslik": "Örnek sunum başlığı bir", "konusmaci": "Dr. Öğr. Üyesi Zeynep Demir" },
+        { "saat": "11:15", "baslik": "Örnek sunum başlığı iki", "konusmaci": "Prof. Dr. Mustafa Öztürk" },
+        { "saat": "11:40", "baslik": "Örnek sunum başlığı üç", "konusmaci": "Doç. Dr. Fatma Arslan" },
+        { "saat": "12:05", "baslik": "Tartışma" }
+      ] },
+    { "bas": "12:30", "bit": "13:45", "tur": "ara", "baslik": "Öğle yemeği", "salon": "Yemek salonu" },
+    { "bas": "13:45", "bit": "15:30", "tur": "oturum", "baslik": "2. Oturum", "baskan": "Prof. Dr. Gülşen Nur Karaağaçlıoğlu", "salon": "Ana salon",
+      "sunumlar": [
+        { "saat": "13:45", "baslik": "Örnek sunum başlığı dört", "konusmaci": "Dr. Burak Aydın" },
+        { "saat": "14:10", "baslik": "Örnek sunum başlığı beş", "konusmaci": "Arş. Gör. Ali Şahin" },
+        { "saat": "14:35", "baslik": "Örnek sunum başlığı altı", "konusmaci": "Uzman Elif Çelik" },
+        { "saat": "15:00", "baslik": "Tartışma" }
+      ] },
+    { "bas": "15:30", "bit": "16:00", "tur": "kapanis", "baslik": "Değerlendirme ve kapanış", "salon": "Ana salon" }
+  ]
+}
