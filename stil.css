@@ -230,6 +230,9 @@ body.surukleniyor .birak-ic, body.surukleniyor .kaydir { outline: 2px dashed var
 .tus.tehlike { color: var(--hata-y); }
 .tus.tehlike:hover { border-color: var(--hata); background: var(--hata-a); }
 .tus.dolu { flex: 1; }
+.denetci .tus-satir { flex-wrap: wrap; }
+.denetci .tus-satir .dolu { flex: 1 0 100%; }
+.denetci .tus-satir .tus:not(.dolu) { flex: 1; }
 .tus:disabled { background: var(--vurgulu); border-color: var(--vurgulu); color: var(--yazi-3); }
 .tus-yazi { height: var(--hedef); padding: 0 10px; border: 0; background: none; color: var(--vurgu); font-size: 15px; cursor: default; }
 .tus-yazi:hover { text-decoration: underline; }
