@@ -127,7 +127,7 @@ function qrMetni(k) {
 }
 // El okuyucusu klavye gibi yazar, Türkçe klavyede noktalama bozulabilir: yalnız harf ve rakama bakılır.
 function kodBul(metin) {
-  const m = /YK\D?(\d{4,})/i.exec(metin || "");
+  const m = /YK\D?(\d{4,10})(?!\d)/i.exec(metin || "");
   return m ? "YK" + m[1] : null;
 }
 
@@ -497,7 +497,7 @@ function evetHayir(v) {
 }
 function basliktanTahmin(b) {
   const s = kucuk(b).replace(/[^a-zçğıöşü ]/g, "").trim();
-  if (/(paylaş|izin|onay|görünsün|yer alsın)/.test(s)) {
+  if (/(paylaş|izin|izni|onay|görünsün|yer alsın)/.test(s)) {
     if (/(posta|mail)/.test(s)) return "p_eposta";
     if (/(telefon|tel|gsm|cep)/.test(s)) return "p_telefon";
     if (/(kurum|kuruluş)/.test(s)) return "p_kurum";
@@ -950,6 +950,15 @@ function girisEkle(k, masa) {
 }
 function silindi(g) { if (g?.uid && !D.silinen.includes(g.uid)) D.silinen.push(g.uid); }
 function birlestir(l) {
+  // Henüz girişi olmayan yeni panel buluttaki son sıfırlamaya uyar, eski prova kayıtlarını saymaz.
+  if (!D.sifir && !D.kisiler.some((k) => k.girisler.length)) {
+    const son = l.filter((r) => r.kod === Senkron.SIFIR).pop();
+    if (son) { D.sifir = { uid: son.uid, zaman: son.zaman, id: son.id }; kaydet(); }
+  }
+  // Panelin kendi sıfırlama işareti buluttan dönünce sıra numarası öğrenilir.
+  const isaret = D.sifir && l.find((r) => r.uid === D.sifir.uid);
+  if (isaret && D.sifir.id !== isaret.id) { D.sifir.id = isaret.id; kaydet(); }
+  l = l.filter((r) => r.kod !== Senkron.SIFIR && !Senkron.eski(D.sifir, r));
   const bilinen = new Set(D.silinen);
   for (const k of D.kisiler) for (const g of k.girisler) if (g.uid) bilinen.add(g.uid);
   const kodla = new Map(D.kisiler.map((k) => [k.kod, k]));
@@ -990,7 +999,7 @@ function masaLinki(ad) {
 function baglantiPenceresi() {
   const b = D.baglanti, d = Senkron.durum;
   const guvensiz = location.protocol !== "https:" && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  const masalar = D.masalar || ["Masa 1", "Masa 2", "Masa 3"];
+  const masalar = D.masalar || ["Masa 1", "Masa 2", "Masa 3", "Masa 4"];
   const p = pencereAc(`
     <div class="pen-bas"><h2>Bağlantı ve masalar</h2><p>Telefonlar okuttukları girişleri bu veritabanına yazar, panel her birkaç saniyede bir çeker.</p></div>
     <div class="pen-ic">
@@ -1002,7 +1011,8 @@ function baglantiPenceresi() {
       ${b.url ? `<h3 class="pen-ara">Masa karekodları</h3>
       <p class="not-yazi">Görevli telefonun kamerasıyla okutur, giriş sayfası o masa için ayarlı açılır. Karekod veritabanı anahtarını taşır, yalnız görevlilere gösterin.</p>
       ${guvensiz ? `<div class="uyari-yazi">${sim("uyari")}<span>Panel şu an güvenli olmayan bir adresten açık. Telefon kamerası yalnız https adreste çalışır, paneli GitHub adresinden açın.</span></div>` : ""}
-      <div class="masa-qr">${masalar.map((m, i) => `<div><div class="qr-kutu">${qrSvg(masaLinki(m))}</div><input value="${h(m)}" data-masaad="${i}" aria-label="Masa adı"><button class="tus-yazi" type="button" data-kopyala="${i}">Linki kopyala</button></div>`).join("")}</div>` : ""}
+      <div class="masa-qr" style="--sutun:${masalar.length === 4 ? 2 : 3}">${masalar.map((m, i) => `<div><div class="qr-kutu">${qrSvg(masaLinki(m))}</div><input value="${h(m)}" data-masaad="${i}" aria-label="Masa adı"><button class="tus-yazi" type="button" data-kopyala="${i}">Linki kopyala</button></div>`).join("")}</div>
+      <div><button class="tus" type="button" id="masaEkle">Masa ekle</button></div>` : ""}
       <h3 class="pen-ara">Yerel kopya</h3>
       <p class="not-yazi">${yerelKopya.tutamac ? `Her değişiklik <b>${h(yerelKopya.tutamac.name)}</b> dosyasına da yazılıyor${yerelKopya.son ? `, son yazma ${yerelKopya.son.toLocaleTimeString("tr-TR")}` : ""}.` : "Bulutun yanında bu bilgisayarın diskinde de bir kopya tutmak için dosya seçin. Sayfa yenilenince yeniden seçilmesi gerekir."}</p>
       <div><button class="tus" type="button" id="yerelSec">${sim("yedek")}${yerelKopya.tutamac ? "Başka dosya seç" : "Kopya dosyası seç"}</button></div>
@@ -1019,6 +1029,7 @@ function baglantiPenceresi() {
     if (!confirm("Bağlantı kesilsin mi? Telefonların gönderdiği yeni girişler bu panele gelmez.")) return;
     D.baglanti = { url: "", anahtar: "" }; kaydet(); baglantiBaslat(); baglantiPenceresi();
   });
+  $("#masaEkle")?.addEventListener("click", () => { D.masalar = [...masalar, `Masa ${masalar.length + 1}`]; kaydet(); baglantiPenceresi(); });
   $("#yerelSec").onclick = async () => { await yerelKopyaSec(); baglantiPenceresi(); };
   p.querySelector(".masa-qr")?.addEventListener("change", (e) => {
     const i = e.target.dataset.masaad; if (i === undefined) return;
@@ -1066,7 +1077,7 @@ async function yedekYukle(f) {
     if (!Array.isArray(y.kisiler) || !Array.isArray(y.kategoriler)) throw 0;
     if (!confirm(`Yedekte ${y.kisiler.length} kişi var. Buradaki veri bununla değişsin mi?`)) return;
     D = durumuKur(y);
-    G.secili = null; kaydet(); ciz(); bildir("Yedek yüklendi.");
+    G.secili = null; kaydet(); ciz(); baglantiBaslat(); bildir("Yedek yüklendi.");
   } catch { bildir("Bu dosya geçerli bir yedek değil.", true); }
 }
 $("#yedekSec").onchange = (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) yedekYukle(f); };
@@ -1097,12 +1108,20 @@ const ISLER = {
     ...D.kisiler.flatMap((k) => k.girisler.map((g) => [g.t, oturum(g.o).ad, k.kod, tamAd(k), k.kurum, kategori(k.kategori).ad, g.m || "", girisi(k, g.o) !== g ? "Evet" : ""]))
       .sort((a, b) => a[0].localeCompare(b[0])).map((r) => [gunSaat(r[0]), ...r.slice(1)])])),
   girisSil: () => {
-    if (!confirm("Bütün giriş kayıtları silinsin mi? Katılımcı listesi kalır. Bu geri alınamaz.")) return;
-    D.kisiler.forEach((k) => { k.girisler.forEach(silindi); k.girisler = []; }); sonSonuc = null; kaydet(); ciz(); bildir("Giriş kayıtları silindi.");
+    const bagli = Senkron.ayarli(), say = D.kisiler.reduce((n, k) => n + k.girisler.length, 0);
+    if (!confirm(`${sayi(say)} giriş kaydı silinsin ve sayım sıfırdan başlasın mı? Katılımcı listesi kalır.${bagli ? " Bütün görevli telefonları da sıfırlanır." : ""} Önce yedek dosyası indirilir.`)) return;
+    ISLER.yedekAl();
+    D.kisiler.forEach((k) => { k.girisler.forEach(silindi); k.girisler = []; });
+    D.eslesmeyen = []; sonSonuc = null;
+    D.sifir = { uid: Senkron.uid(), zaman: new Date().toISOString() };
+    kaydet();
+    // Telefonlar bu işareti buluttan alınca kendi sayımlarını sıfırlar.
+    if (bagli) Senkron.ekle({ uid: D.sifir.uid, kod: Senkron.SIFIR, zaman: D.sifir.zaman, oturum: D.oturumlar[0].id, masa: "Panel" });
+    ciz(); bildir(bagli ? "Sayım sıfırlandı, telefonlar da sıfırlanıyor." : "Sayım sıfırlandı.");
   },
   hepsiSil: () => {
     if (!confirm(`${D.kisiler.length} katılımcı, kategoriler, logo ve giriş kayıtları silinsin mi? Bu geri alınamaz.`)) return;
-    D = ilkDurum(); sonSonuc = null; G.secili = null; kaydet(); ciz(); bildir("Bütün veri silindi.");
+    D = ilkDurum(); sonSonuc = null; G.secili = null; kaydet(); ciz(); baglantiBaslat(); bildir("Bütün veri silindi.");
   },
 };
 
@@ -1111,7 +1130,7 @@ const MENU = [
   ["ice", "yukle", "Liste içe al", "Ctrl+O"], ["yapistir", "pano", "Excel'den yapıştır"], ["yeni", "arti", "Yeni katılımcı", "Ctrl+N"],
   "-", ["baglanti", "bag", "Bağlantı ve masalar"], ["yedekAl", "yedek", "Yedek al"], ["yedekYukle", "geri", "Yedekten yükle"],
   "-", ["listeVer", "tablo", "Katılımcı listesini dışa ver"], ["girisVer", "saat", "Giriş kayıtlarını dışa ver"],
-  "-", ["ornek", "ornek", "Örnek veri ekle"], ["girisSil", "geri", "Giriş kayıtlarını temizle", "", true], ["hepsiSil", "sil", "Her şeyi sil", "", true],
+  "-", ["ornek", "ornek", "Örnek veri ekle"], ["girisSil", "geri", "Sayımı sıfırla (provadan sonra)", "", true], ["hepsiSil", "sil", "Her şeyi sil", "", true],
 ];
 function menuAc() {
   const m = $("#menu"), t = $("#dosyaTus");
@@ -1146,3 +1165,5 @@ document.addEventListener("keydown", (e) => {
 
 ciz();
 if (D.baglanti.url) baglantiBaslat();
+// Sayfa bir kez açıldıktan sonra internetsiz de açılır.
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});

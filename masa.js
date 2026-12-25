@@ -36,15 +36,16 @@ if (A) {
 }
 let M;
 try { M = JSON.parse(localStorage.getItem(VERI) || "null"); } catch { M = null; }
-M = Object.assign({ oturum: A?.oturumlar?.[0]?.id || "sabah", benim: [], kisiler: {} }, M || {});
+M = Object.assign({ oturum: A?.oturumlar?.[0]?.id || "sabah", benim: [], kisiler: {}, sifir: null }, M || {});
 // görülen: "kod|oturum" -> ilk giriş saati. Bütün masaların okutmalarından dolar.
 const gorulen = new Map();
+const bulut = new Map(); // uid -> buluttan gelen kayıt
 const masaSay = () => M.benim.filter((x) => x.oturum === M.oturum).length;
 const kaydet = () => localStorage.setItem(VERI, JSON.stringify({ ...M, benim: M.benim.slice(-400) }));
 
 // ── karekod çözme ──────────────────────────────────────
 function kodBul(metin) {
-  const m = /YK\D?(\d{4,})/i.exec(metin || "");
+  const m = /YK\D?(\d{4,10})(?!\d)/i.exec(metin || "");
   return m ? "YK" + m[1] : null;
 }
 function vcardOku(metin) {
@@ -205,7 +206,12 @@ function dongu() {
   }
   setTimeout(() => requestAnimationFrame(dongu), 120);
 }
-document.addEventListener("visibilitychange", () => { if (document.hidden) kameraKapat(); });
+// Telefon kilitlenince kamera bırakılır, sayfaya dönünce kendiliğinden açılır.
+let kameraDonsun = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { kameraDonsun = !!kamera; kameraKapat(); }
+  else if (kameraDonsun && A && !kamera) { kameraDonsun = false; kameraAc(); }
+});
 
 // ── olaylar ────────────────────────────────────────────
 document.addEventListener("click", (e) => {
@@ -231,16 +237,36 @@ document.addEventListener("submit", (e) => {
 });
 
 // ── başlangıç ──────────────────────────────────────────
+let ilkCekis = true;
 function yeniler(l) {
   for (const r of l) {
-    const a = r.kod + "|" + r.oturum;
-    if (!gorulen.has(a) || r.zaman < gorulen.get(a)) gorulen.set(a, r.zaman);
+    if (r.kod !== Senkron.SIFIR) { bulut.set(r.uid, r); continue; }
+    if (M.sifir && r.id <= M.sifir.id) continue;
+    // Panel sayımı sıfırladı: önceki okutmalar artık sayılmaz.
+    M.sifir = { id: r.id, uid: r.uid, zaman: r.zaman };
+    M.benim = M.benim.filter((x) => !Senkron.eski(M.sifir, bulut.get(x.uid) || x));
+    sonSonuc = null; kaydet();
+    if (!ilkCekis) bildir("Sayım panelden sıfırlandı.");
   }
+  ilkCekis = false;
+  gorulenKur();
   bilgiCiz();
 }
+function gorulenKur() {
+  gorulen.clear();
+  const ekle = (r) => {
+    if (Senkron.eski(M.sifir, r)) return;
+    const a = r.kod + "|" + r.oturum;
+    if (!gorulen.has(a) || Date.parse(r.zaman) < Date.parse(gorulen.get(a))) gorulen.set(a, r.zaman);
+  };
+  bulut.forEach(ekle);
+  M.benim.forEach((x) => { if (!bulut.has(x.uid)) ekle(x); });
+}
 function basla() {
-  for (const x of M.benim) { const a = x.kod + "|" + x.oturum; if (!gorulen.has(a)) gorulen.set(a, x.zaman); }
+  gorulenKur();
   if (A) { Senkron.kur(A); Senkron.dinle(bilgiCiz); Senkron.baslat(yeniler, 3000); }
   ciz();
 }
 basla();
+// Sayfa bir kez açıldıktan sonra internetsiz de açılır.
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => {});

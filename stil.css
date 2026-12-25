@@ -376,7 +376,7 @@ dialog::backdrop { background: rgba(15, 20, 28, .32); }
 .bag-durum { margin-top: 12px; padding: 10px 12px; border-radius: 4px; background: var(--pencere); font-size: 14px; color: var(--yazi-2); }
 .bag-durum.iyi { background: var(--iyi-a); color: var(--iyi-y); }
 .bag-durum.hata { background: var(--hata-a); color: var(--hata-y); }
-.masa-qr { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 10px; }
+.masa-qr { display: grid; grid-template-columns: repeat(var(--sutun, 3), 1fr); gap: 14px; margin-top: 10px; }
 .masa-qr > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .masa-qr .qr-kutu { width: 100%; max-width: 168px; padding: 6px; border: 1px solid var(--cizgi); border-radius: 4px; background: #FFFFFF; }
 .masa-qr .qr-kutu svg { display: block; width: 100%; height: auto; }
